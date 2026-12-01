@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
-import subprocess
 from typing import TYPE_CHECKING, Optional, Union
 
 from rich.text import Text
@@ -13,7 +11,7 @@ from textual.binding import Binding
 from textual.widgets import Footer, Header, Static, TabbedContent, TabPane
 
 from .boards import BacklogPane, IssueListPane, SprintsPane
-from .common import BaseScreen, ConfirmScreen, PagedTable
+from .common import BaseScreen, ConfirmScreen, PagedTable, copy_issue_link
 from .issuetable import IssueTable
 from .search import IssuesPane
 
@@ -117,15 +115,7 @@ class MainScreen(BaseScreen):
         if issue is None:
             self.notify("No issue highlighted.", severity="warning")
             return
-        url = self.japp.require_client().browse_url(issue.key)
-        # OSC 52 reaches the clipboard of terminals that support it, including over SSH; the
-        # native tool covers terminals that do not.
-        self.app.copy_to_clipboard(url)
-        tool = next(([t, *args] for t, args in (("pbcopy", []), ("wl-copy", []), ("xclip", ["-selection", "clipboard"]))
-                     if shutil.which(t)), None)
-        if tool:
-            subprocess.run(tool, input=url.encode(), check=False, timeout=5)
-        self.notify(f"Copied {url}", timeout=3)
+        copy_issue_link(self.japp, issue.key)
 
     def action_create(self) -> None:
         from .create import CreateIssueScreen

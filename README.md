@@ -3,7 +3,7 @@
 A keyboard-driven terminal UI for **Jira Server / Data Center** (REST API 2 + Agile API 1.0). You can:
 browse **sprints** and the **backlog** of a project's boards with label / person / saved custom
 filters, run **JQL searches** across all projects with autocomplete and history, open an **issue**
-(description, comments, links, sub-tasks, Bitbucket pull requests) and transition / comment / assign it, and **create issues**
+(description, comments, links, sub-tasks, Bitbucket pull requests) and transition / comment / assign / delete it, and **create issues**
 from a form generated from Jira's create metadata.
 
 This tool was created as a way to more quickly interact with Jira Datacenter endpoints with less overhead. The paradigm for design was a developer who wears many hats in a "startup" like environment where stories _can_ be created and edited, but greater sprint actions such as sprint goals or closing sprints *should* not be taken. Therefore, this TUI is designed around just that: anything the individual developer needs, not managing a team.
@@ -108,7 +108,7 @@ deletes that file. Keychain items can be removed in Keychain Access by searching
 | Sprints & Backlog | **p** project · **b** board · **l** labels · **a** people · **f** custom filters · **F** new custom filter · **X** clear filters |
 | Sprints | **x** show/hide closed sprints · **s** focus the sprint list · **g** show the highlighted sprint's goal |
 | Issues (JQL) | **Enter** run · **→** accept completion · **Ctrl+R** history · **Ctrl+O** saved queries · **Ctrl+S** save query · **Ctrl+T** insert helper · **Ctrl+B** order by · **Ctrl+Y** issue types · **Ctrl+L** focus input |
-| Issue | **t** transition · **n** comment · **a** assign · **g** go to epic/parent/sub-task/link · **R** refresh |
+| Issue | **t** transition · **n** comment · **a** assign · **D** delete (Y/N prompt) · **g** go to epic/parent/sub-task/link · **R** refresh · **y** copy the issue's web link |
 | Create | **Ctrl+P** project · **Ctrl+T** issue type · **Ctrl+S** create · **Ctrl+O** open the created issue |
 | Pickers | type to filter · Enter choose · Space toggle · **Ctrl+S** apply · **Ctrl+X** clear · Ctrl+R retry loading |
 

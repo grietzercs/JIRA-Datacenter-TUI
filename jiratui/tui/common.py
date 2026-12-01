@@ -14,6 +14,8 @@ The key pieces are:
 from __future__ import annotations
 
 import asyncio
+import shutil
+import subprocess
 import time
 from typing import Any, Awaitable, Callable, Dict, Iterable, List, Optional, Sequence, Tuple, TypeVar, Union
 
@@ -73,6 +75,19 @@ def cell(value: Any, style: str = "") -> Text:
 
 
 SORT_ARROWS = {False: "↑", True: "↓"}
+def copy_issue_link(app: Any, key: str) -> None:
+    """Copy the web UI link of an issue to the system clipboard."""
+    url = app.require_client().browse_url(key)
+    # OSC 52 reaches the clipboard of terminals that support it, including over SSH; the
+    # native tool covers terminals that do not.
+    app.copy_to_clipboard(url)
+    tool = next(([t, *args] for t, args in (("pbcopy", []), ("wl-copy", []), ("xclip", ["-selection", "clipboard"]))
+                 if shutil.which(t)), None)
+    if tool:
+        subprocess.run(tool, input=url.encode(), check=False, timeout=5)
+    app.notify(f"Copied {url}", timeout=3)
+
+
 MIN_FLEX_WIDTH = 12
 MIN_COLUMN_WIDTH = 4
 
@@ -568,8 +583,8 @@ class ConfirmScreen(ModalScreen[bool]):
         with Vertical():
             yield Static(Text(self.message))
             with Horizontal():
-                yield Button(f"{self.yes_label} (y)", variant="error" if self.danger else "primary", id="yes")
-                yield Button("No (n)", id="no")
+                yield Button(f"Y - {self.yes_label}", variant="error" if self.danger else "primary", id="yes")
+                yield Button("N - No", id="no")
 
     @on(Button.Pressed, "#yes")
     def action_yes(self) -> None:
@@ -839,7 +854,7 @@ HELP_TEXT = """\
   Ctrl+T insert helper (project / type / status / assignee = currentUser())
   Ctrl+B order by   Ctrl+Y issue type filter   Ctrl+L focus the JQL input
 
-[b]Issue[/b]   t transition   n comment   a assign   g go to linked/sub-task   R refresh
+[b]Issue[/b]   t transition   n comment   a assign   D delete   g go to linked/sub-task   R refresh   y copy link
 [b]Create[/b]  Ctrl+S create   pick buttons open filterable lists
 [b]Pickers[/b] type to filter · Enter choose · Space toggle · Ctrl+S apply · Ctrl+X clear
 """

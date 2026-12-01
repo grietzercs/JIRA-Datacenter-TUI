@@ -615,6 +615,9 @@ class JiraClient:
         """Assign to ``username`` (Server/DC uses ``name``); ``None`` unassigns."""
         await self.put_json(f"{API}/issue/{enc(key)}/assignee", {"name": username})
 
+    async def delete_issue(self, key: str) -> None:
+        await self.request("DELETE", f"{API}/issue/{enc(key)}")
+
     # ------------------------------------------------------------ createmeta
     async def createmeta_issue_types(self, project_key: str) -> List[IssueType]:
         """Issue types that can be created in a project.

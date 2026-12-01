@@ -881,6 +881,9 @@ class FakeJira(fake_jql.Context):
             issue.setdefault("_comments", []).append(c)
             self.comments_posted.append((issue["key"], body))
             return httpx.Response(201, json=c)
+        if rest == "" and m == "DELETE":
+            self.issues.remove(issue)
+            return httpx.Response(204)
         if rest == "/assignee" and m == "PUT":
             name = self._body(request).get("name")
             if name is None:

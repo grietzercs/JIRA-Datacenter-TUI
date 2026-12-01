@@ -288,8 +288,8 @@ async def test_custom_filters_create_apply_edit_delete_and_favourites(fake):
 
 async def test_copy_link_of_highlighted_issue(fake, monkeypatch):
     calls = []
-    monkeypatch.setattr("jiratui.tui.main.shutil.which", lambda t: "/usr/bin/" + t if t == "pbcopy" else None)
-    monkeypatch.setattr("jiratui.tui.main.subprocess.run", lambda cmd, **kw: calls.append((cmd, kw["input"])))
+    monkeypatch.setattr("jiratui.tui.common.shutil.which", lambda t: "/usr/bin/" + t if t == "pbcopy" else None)
+    monkeypatch.setattr("jiratui.tui.common.subprocess.run", lambda cmd, **kw: calls.append((cmd, kw["input"])))
     app = make_app(fake)
     async with app.run_test(size=SIZE) as pilot:
         await login(app, pilot)
@@ -301,6 +301,13 @@ async def test_copy_link_of_highlighted_issue(fake, monkeypatch):
         url = f"{app.require_client().base_url}/browse/{key}"
         assert calls == [(["pbcopy"], url.encode())]
         assert app.clipboard == url
+
+        calls.clear()
+        await pilot.press("enter")
+        await wait_for(pilot, lambda: isinstance(app.screen, IssueDetailScreen) and app.screen.issue is not None)
+        await pilot.press("y")
+        await pilot.pause()
+        assert calls == [(["pbcopy"], url.encode())]
 
 
 # -------------------------------------------------------------------- backlog
@@ -648,6 +655,29 @@ async def test_demo_autoconnect_and_logout():
         await wait_for(pilot, lambda: isinstance(app.screen, ConfirmScreen))
         await pilot.press("y")
         await wait_for(pilot, lambda: isinstance(app.screen, LoginScreen) and app.client is None, msg="logged out")
+
+
+async def test_issue_delete_confirmation(fake):
+    app = make_app(fake)
+    async with app.run_test(size=SIZE) as pilot:
+        await login(app, pilot)
+        pane = await sprints_ready(app, pilot)
+        pane.table.focus_table()
+        await pilot.press("enter")
+        await wait_for(pilot, lambda: isinstance(app.screen, IssueDetailScreen))
+        scr = app.screen
+        key = scr.key
+        await wait_for(pilot, lambda: scr.issue is not None, msg="issue loaded")
+        await pilot.press("D")
+        await wait_for(pilot, lambda: isinstance(app.screen, ConfirmScreen))
+        await pilot.press("n")
+        await wait_for(pilot, lambda: app.screen is scr)
+        assert fake.issue(key) is not None
+        await pilot.press("D")
+        await wait_for(pilot, lambda: isinstance(app.screen, ConfirmScreen))
+        await pilot.press("y")
+        await wait_for(pilot, lambda: app.screen is not scr, msg="left deleted issue")
+        assert fake.issue(key) is None
 
 
 async def test_sprint_goal_keybind(fake):

@@ -17,7 +17,7 @@ from textual.widgets import Footer, Header, Static
 
 from .. import wiki
 from ..api.models import FieldCatalog, Issue, PullRequest, format_points, format_ts
-from .common import BaseScreen, PickerScreen, TextPromptScreen, error_text, guarded, ui_timeout
+from .common import BaseScreen, ConfirmScreen, PickerScreen, TextPromptScreen, copy_issue_link, error_text, guarded, ui_timeout
 from .issuetable import CATEGORY_STYLE, PRIORITY_STYLE
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -120,6 +120,8 @@ class IssueDetailScreen(BaseScreen):
         Binding("a", "assign", "Assign"),
         Binding("g", "goto", "Go to linked"),
         Binding("R", "refresh", "Refresh"),
+        Binding("y", "copy_link", "Copy link"),
+        Binding("D", "delete", "Delete"),
     ]
 
     DEFAULT_CSS = """
@@ -162,6 +164,9 @@ class IssueDetailScreen(BaseScreen):
         st.update(Text(text))
         st.set_class(error, "error")
 
+    def action_copy_link(self) -> None:
+        copy_issue_link(self.app, self.key)
+
     def action_refresh(self) -> None:
         self.run_api(self._load(), group="issue")
 
@@ -188,7 +193,7 @@ class IssueDetailScreen(BaseScreen):
         self.query_one("#issue-body", Static).update(
             render_issue(self.issue, self.catalog, self.client.browse_url(self.issue.key),
                          self.pull_requests, self.pr_error))
-        self._status("t transition · n comment · a assign · g go to sub-task/link · R refresh · Esc back")
+        self._status("t transition · n comment · a assign · D delete · g go to sub-task/link · R refresh · Esc back")
 
     # ------------------------------------------------------------ actions
     def action_transition(self) -> None:
@@ -231,6 +236,28 @@ class IssueDetailScreen(BaseScreen):
                              group="issue-action")
 
         self.app.push_screen(PickerScreen(f"Assign {key}", load, pinned=pinned), chosen)
+
+    def action_delete(self) -> None:
+        def confirmed(yes: Optional[bool]) -> None:
+            if yes:
+                self.run_api(self._delete(), group="issue-action")
+
+        self.app.push_screen(ConfirmScreen(f"Delete {self.key}? This cannot be undone.", "Yes", danger=True),
+                             confirmed)
+
+    async def _delete(self) -> None:
+        self._status("Deleting…  (Esc to cancel; the server may still apply it)")
+        try:
+            await guarded(self.client.delete_issue(self.key), ui_timeout(self))
+        except asyncio.CancelledError:
+            self._status("Cancelled; press R to see whether the issue was deleted.", True)
+            raise
+        except Exception as exc:  # noqa: BLE001
+            self._status(error_text(exc), True)
+            return
+        self.notify(f"Deleted {self.key}.")
+        self.japp.issues_changed = True
+        self.app.pop_screen()
 
     async def _mutate(self, coro, ok: str) -> None:
         self._status("Saving…  (Esc to cancel; the server may still apply it)")
